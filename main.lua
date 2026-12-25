@@ -1,3 +1,7 @@
+-- Fuel
+local fuel = 100
+local maxFuel = 100
+local fuelDrain = 3
 -- Game Over
 local gameover = false
 local crashAngle = math.pi
@@ -123,14 +127,27 @@ function love.draw() ----------------------------------------------
     love.graphics.printf("Press R to retry", cameraX, 300, 800, "center")
   end
   love.graphics.pop()
+  -- Fuel Bar
+  love.graphics.setColor(0, 0, 0, 0.5)
+  love.graphics.rectangle("fill", 20, 20, 204, 24)
+  love.graphics.setColor(0.2, 0.9, 0.2)
+  love.graphics.rectangle("fill", 22, 22, 200 * (fuel / maxFuel), 20)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.print("FUEL", 20, 48)
 end
 
 function love.update(dt) -----------------------------------------------
+  -- Fuel Drain
+  if fuel > 0 and (love.keyboard.isDown("d") or love.keyboard.isDown("a") or love.keyboard.isDown("right") or love.keyboard.isDown("left")) then
+    fuel = fuel - fuelDrain * dt
+    fuel = math.max(0, fuel)
+  end
   -- Game Over
   if gameover then
     return
   end
-  if love.keyboard.isDown("d") then
+  if fuel > 0 then
+    if love.keyboard.isDown("d") then
     car.joint1:setMotorSpeed(30)
     car.joint2:setMotorSpeed(30)
   elseif love.keyboard.isDown("a") then
@@ -145,6 +162,7 @@ function love.update(dt) -----------------------------------------------
   else
     car.joint1:setMotorSpeed(0)
     car.joint2:setMotorSpeed(0)
+    end
   end
   world:update(dt)
   -- Crash Flip Over
