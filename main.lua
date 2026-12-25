@@ -77,7 +77,9 @@ function love.load() -----------------------------------------
 end
 
 function love.draw() ----------------------------------------------
-  -- Camera
+  -- Camera and Sky
+  love.graphics.setColor(0.53, 0.81, 0.98)
+  love.graphics.rectangle("fill", 0, 0, 800, 600)
   love.graphics.push()
   love.graphics.translate(-cameraX, 0)
   -- Ground
@@ -90,6 +92,7 @@ function love.draw() ----------------------------------------------
       terrain[i][1], 600
     )
   end
+  love.graphics.setColor(0.45, 0.25, 0.12)
   for i = 1, #terrain - 1 do
     love.graphics.line(
       terrain[i][1], terrain[i][2],
