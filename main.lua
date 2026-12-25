@@ -1,11 +1,13 @@
 function love.load() -----------------------------------------
   love.physics.setMeter(64)
   world = love.physics.newWorld(0, 9.81*64, true)
+
   -- Car
   car = {}
   car.body = love.physics.newBody(world, 400, 300, "dynamic")
   car.shape = love.physics.newRectangleShape(100, 30)
   car.fixture = love.physics.newFixture(car.body, car.shape, 1)
+
   -- Wheels
   car.wheel1 = love.physics.newBody(world, 365, 330, "dynamic")
   car.wheel1Shape = love.physics.newCircleShape(18)
@@ -13,9 +15,10 @@ function love.load() -----------------------------------------
   car.wheel2 = love.physics.newBody(world, 435, 330, "dynamic")
   car.wheel2Shape = love.physics.newCircleShape(18)
   car.wheel2Fixture = love.physics.newFixture(car.wheel2, car.wheel2Shape, 1)
+
   -- Joints
-  car.joint1 = love.physics.newWheelJoint(car.body, car.wheel1, 365, 330, 0, 1, false)
-  car.joint2 = love.physics.newWheelJoint(car.body, car.wheel2, 435, 330, 0, 1, false)
+  car.joint1 = love.physics.newRevoluteJoint(car.body, car.wheel1, 365, 330, false)
+  car.joint2 = love.physics.newRevoluteJoint(car.body, car.wheel2, 435, 330, false)
   car.joint1:setMotorEnabled(true)
   car.joint2:setMotorEnabled(true)
   car.joint1:setMaxMotorTorque(1000)
@@ -30,6 +33,7 @@ function love.draw() ----------------------------------------------
   -- Ground
   love.graphics.setColor(0.3, 0.7, 0.3)
   love.graphics.rectangle("fill", 0, 475, 800, 50)
+
   -- Car
   local x, y = car.body:getPosition()
   local angle = car.body:getAngle()
