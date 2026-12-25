@@ -1,6 +1,6 @@
 -- Game Over
 local gameover = false
-local crashAngle = math.pi / 2
+local crashAngle = math.pi
 -- Camera
 local cameraX = 0
 -- Up and Down Hills
@@ -83,6 +83,14 @@ function love.draw() ----------------------------------------------
   -- Ground
   love.graphics.setColor(0.3, 0.7, 0.3)
   for i = 1, #terrain - 1 do
+    love.graphics.polygon("fill",
+      terrain[i][1], terrain[i][2],
+      terrain[i + 1][1], terrain[i + 1][2],
+      terrain[i + 1][1], 600,
+      terrain[i][1], 600
+    )
+  end
+  for i = 1, #terrain - 1 do
     love.graphics.line(
       terrain[i][1], terrain[i][2],
       terrain[i + 1][1], terrain[i + 1][2]
@@ -137,7 +145,9 @@ function love.update(dt) -----------------------------------------------
   end
   world:update(dt)
   -- Crash Flip Over
-  if math.abs(car.body:getAngle()) > crashAngle then
+  local angle = car.body:getAngle()
+  local normalAngle = math.atan2(math.sin(angle), math.cos(angle))
+  if math.abs(normalAngle) >= math.rad(170) then
     gameover = true
   end
   -- Camera
