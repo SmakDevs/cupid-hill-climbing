@@ -29,14 +29,15 @@ function love.load() -----------------------------------------
   car.wheel2 = love.physics.newBody(world, 435, 330, "dynamic")
   car.wheel2Shape = love.physics.newCircleShape(18)
   car.wheel2Fixture = love.physics.newFixture(car.wheel2, car.wheel2Shape, 1)
-
+  car.wheel1Fixture:setFriction(2)
+  car.wheel2Fixture:setFriction(2)
   -- Joints
   car.joint1 = love.physics.newRevoluteJoint(car.body, car.wheel1, 365, 330, false)
   car.joint2 = love.physics.newRevoluteJoint(car.body, car.wheel2, 435, 330, false)
   car.joint1:setMotorEnabled(true)
   car.joint2:setMotorEnabled(true)
-  car.joint1:setMaxMotorTorque(1000)
-  car.joint2:setMaxMotorTorque(1000)
+  car.joint1:setMaxMotorTorque(5000)
+  car.joint2:setMaxMotorTorque(5000)
   -- Terrain Hills
   terrainBody = love.physics.newBody(world, 0, 0, "static")
   local terrainPoints = {}
@@ -76,11 +77,17 @@ end
 
 function love.update(dt) -----------------------------------------------
   if love.keyboard.isDown("d") then
-    car.joint1:setMotorSpeed(15)
-    car.joint2:setMotorSpeed(15)
+    car.joint1:setMotorSpeed(30)
+    car.joint2:setMotorSpeed(30)
   elseif love.keyboard.isDown("a") then
-    car.joint1:setMotorSpeed(-15)
-    car.joint2:setMotorSpeed(-15)
+    car.joint1:setMotorSpeed(-30)
+    car.joint2:setMotorSpeed(-30)
+  elseif love.keyboard.isDown("right") then
+    car.joint1:setMotorSpeed(30)
+    car.joint2:setMotorSpeed(30)
+  elseif love.keyboard.isDown("left") then
+    car.joint1:setMotorSpeed(-30)
+    car.joint2:setMotorSpeed(-30)
   else
     car.joint1:setMotorSpeed(0)
     car.joint2:setMotorSpeed(0)
