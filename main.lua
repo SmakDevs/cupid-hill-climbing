@@ -1,3 +1,17 @@
+-- Up and Down Hills
+local terrain = {
+  {0, 475},
+  {200, 475},
+  {300, 430},
+  {400, 450},
+  {500, 380},
+  {600, 420},
+  {700, 350},
+  {900, 400},
+  {1100, 450},
+  {1300, 380}
+}
+
 function love.load() -----------------------------------------
   love.physics.setMeter(64)
   world = love.physics.newWorld(0, 9.81*64, true)
@@ -23,17 +37,26 @@ function love.load() -----------------------------------------
   car.joint2:setMotorEnabled(true)
   car.joint1:setMaxMotorTorque(1000)
   car.joint2:setMaxMotorTorque(1000)
-  -- Ground
-  ground = love.physics.newBody(world, 400, 500, "static")
-  groundshape = love.physics.newRectangleShape(800, 50)
-  groundfixture = love.physics.newFixture(ground, groundshape)
+  -- Terrain Hills
+  terrainBody = love.physics.newBody(world, 0, 0, "static")
+  local terrainPoints = {}
+  for i = 1, #terrain do
+    table.insert(terrainPoints, terrain[i][1])
+    table.insert(terrainPoints, terrain[i][2])
+  end
+  terrainShape = love.physics.newChainShape(false, unpack(terrainPoints))
+  terrainFixture = love.physics.newFixture(terrainBody, terrainShape)
 end
 
 function love.draw() ----------------------------------------------
   -- Ground
   love.graphics.setColor(0.3, 0.7, 0.3)
-  love.graphics.rectangle("fill", 0, 475, 800, 50)
-
+  for i = 1, #terrain - 1 do
+    love.graphics.line(
+      terrain[i][1], terrain[i][2],
+      terrain[i + 1][1], terrain[i + 1][2]
+    )
+  end
   -- Car
   local x, y = car.body:getPosition()
   local angle = car.body:getAngle()
@@ -53,11 +76,11 @@ end
 
 function love.update(dt) -----------------------------------------------
   if love.keyboard.isDown("d") then
-    car.joint1:setMotorSpeed(-15)
-    car.joint2:setMotorSpeed(-15)
-  elseif love.keyboard.isDown("a") then
     car.joint1:setMotorSpeed(15)
     car.joint2:setMotorSpeed(15)
+  elseif love.keyboard.isDown("a") then
+    car.joint1:setMotorSpeed(-15)
+    car.joint2:setMotorSpeed(-15)
   else
     car.joint1:setMotorSpeed(0)
     car.joint2:setMotorSpeed(0)
