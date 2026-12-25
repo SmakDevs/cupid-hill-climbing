@@ -13,6 +13,28 @@ local terrain = {
   {1100, 450},
   {1300, 380}
 }
+local lasTerrainX = 1300
+local terrainSpacing = 200
+local terrainHeight = 450
+
+function generateTerrain()
+  local newY = love.math.random(350, 480)
+  lasTerrainX = lasTerrainX + terrainSpacing
+  table.insert(terrain, {lasTerrainX, newY})
+  rebuildTerrain()
+end
+
+function rebuildTerrain()
+  terrainFixture:destroy()
+  terrainShape:release()
+  local terrainPoints = {}
+  for i = 1, #terrain do
+    table.insert(terrainPoints, terrain[i][1])
+    table.insert(terrainPoints, terrain[i][2])
+  end
+  terrainShape = love.physics.newChainShape(false, unpack(terrainPoints))
+  terrainFixture = love.physics.newFixture(terrainBody, terrainShape)
+end
 
 function love.load() -----------------------------------------
   love.physics.setMeter(64)
@@ -103,4 +125,7 @@ function love.update(dt) -----------------------------------------------
   -- Camera
   local carX = car.body:getX()
   cameraX = math.max(0, carX - 400)
+  if car.body:getX() + 800 > lasTerrainX then
+    generateTerrain()
+  end
 end
