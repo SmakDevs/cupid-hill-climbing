@@ -1,3 +1,6 @@
+-- Game Over
+local gameover = false
+local crashAngle = math.pi / 2
 -- Camera
 local cameraX = 0
 -- Up and Down Hills
@@ -100,11 +103,22 @@ function love.draw() ----------------------------------------------
   love.graphics.setColor(0.1, 0.1, 0.1)
   love.graphics.circle("fill", x1, y1, 18)
   love.graphics.circle("fill", x2, y2, 18)
-
+  -- GameOver
+  if gameover then
+    love.graphics.setColor(0, 0, 0, 0.7)
+    love.graphics.rectangle("fill", cameraX, 0, 800, 600)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf("GAME OVER", cameraX, 250, 800, "center")
+    love.graphics.printf("Press R to retry", cameraX, 300, 800, "center")
+  end
   love.graphics.pop()
 end
 
 function love.update(dt) -----------------------------------------------
+  -- Game Over
+  if gameover then
+    return
+  end
   if love.keyboard.isDown("d") then
     car.joint1:setMotorSpeed(30)
     car.joint2:setMotorSpeed(30)
@@ -122,10 +136,20 @@ function love.update(dt) -----------------------------------------------
     car.joint2:setMotorSpeed(0)
   end
   world:update(dt)
+  -- Crash Flip Over
+  if math.abs(car.body:getAngle()) > crashAngle then
+    gameover = true
+  end
   -- Camera
   local carX = car.body:getX()
   cameraX = math.max(0, carX - 400)
   if car.body:getX() + 800 > lasTerrainX then
     generateTerrain()
+  end
+end
+
+function love.keypressed(key)
+  if key == "r" and gameover then
+    love.event.quit("restart")
   end
 end
