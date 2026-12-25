@@ -1,3 +1,5 @@
+-- Camera
+local cameraX = 0
 -- Up and Down Hills
 local terrain = {
   {0, 475},
@@ -50,6 +52,9 @@ function love.load() -----------------------------------------
 end
 
 function love.draw() ----------------------------------------------
+  -- Camera
+  love.graphics.push()
+  love.graphics.translate(-cameraX, 0)
   -- Ground
   love.graphics.setColor(0.3, 0.7, 0.3)
   for i = 1, #terrain - 1 do
@@ -73,6 +78,8 @@ function love.draw() ----------------------------------------------
   love.graphics.setColor(0.1, 0.1, 0.1)
   love.graphics.circle("fill", x1, y1, 18)
   love.graphics.circle("fill", x2, y2, 18)
+
+  love.graphics.pop()
 end
 
 function love.update(dt) -----------------------------------------------
@@ -93,4 +100,7 @@ function love.update(dt) -----------------------------------------------
     car.joint2:setMotorSpeed(0)
   end
   world:update(dt)
+  -- Camera
+  local carX = car.body:getX()
+  cameraX = math.max(0, carX - 400)
 end
