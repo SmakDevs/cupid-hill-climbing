@@ -1,7 +1,14 @@
+-- Distance and Currency
+local distance = 0
+local coins = 0
+local startX = 400
 -- Fuel
 local fuel = 100
 local maxFuel = 100
-local fuelDrain = 3
+local fuelDrain = 5
+local fuelItems = {}
+local nextFuel = 3500
+local fuelSpawndistance = 3500
 -- Game Over
 local gameover = false
 local crashAngle = math.pi
@@ -24,14 +31,31 @@ local lasTerrainX = 1300
 local terrainSpacing = 200
 local terrainHeight = 450
 
-function generateTerrain()
+function generateTerrain() --------------------------------------------
   local newY = love.math.random(350, 480)
   lasTerrainX = lasTerrainX + terrainSpacing
   table.insert(terrain, {lasTerrainX, newY})
   rebuildTerrain()
 end
 
-function rebuildTerrain()
+function spawnFuel() ------------------------------------------------
+  local x = nextFuel
+  local y = 350
+  for i = 1, #terrain - 1 do
+    local x1 = terrain[i][1]
+    local y1 = terrain[i][2]
+    local x2 = terrain[i + 1][1]
+    local y2 = terrain[i + 1][2]
+    if x >= x1 and x <= x2 then
+      local t = (x - x1) / (x2 - x1)
+      y = y1 + (y2 - y1) * t -20
+      break
+    end
+  end
+    table.insert(fuelItems, {x = x, y = y, collected = false})
+end
+
+function rebuildTerrain() ----------------------------------------------
   terrainFixture:destroy()
   terrainShape:release()
   local terrainPoints = {}
@@ -52,7 +76,6 @@ function love.load() -----------------------------------------
   car.body = love.physics.newBody(world, 400, 300, "dynamic")
   car.shape = love.physics.newRectangleShape(100, 30)
   car.fixture = love.physics.newFixture(car.body, car.shape, 1)
-
   -- Wheels
   car.wheel1 = love.physics.newBody(world, 365, 330, "dynamic")
   car.wheel1Shape = love.physics.newCircleShape(18)
@@ -103,6 +126,15 @@ function love.draw() ----------------------------------------------
       terrain[i + 1][1], terrain[i + 1][2]
     )
   end
+  -- Fuel
+  for i, item in ipairs(fuelItems) do
+    if not item.collected then
+      love.graphics.setColor(0.9, 0.05, 0.05)
+      love.graphics.rectangle("fill", item.x - 12, item.y - 15, 24, 30)
+      love.graphics.setColor(1, 0, 0)
+      love.graphics.rectangle("fill", item.x - 4, item.y - 8, 8, 16)
+    end
+  end
   -- Car
   local x, y = car.body:getPosition()
   local angle = car.body:getAngle()
@@ -132,54 +164,81 @@ function love.draw() ----------------------------------------------
   love.graphics.rectangle("fill", 20, 20, 204, 24)
   love.graphics.setColor(0.2, 0.9, 0.2)
   love.graphics.rectangle("fill", 22, 22, 200 * (fuel / maxFuel), 20)
-  love.graphics.setColor(1, 1, 1)
+  love.graphics.setColor(0, 0, 0)
   love.graphics.print("FUEL", 20, 48)
+  -- Distance N Currency
+  love.graphics.setColor(0, 0, 0)
+  love.graphics.print("DISTANCE: " .. distance .. " m", 20, 80)
+  love.graphics.print("COINS: " .. coins .. " $", 20, 105)
 end
 
 function love.update(dt) -----------------------------------------------
+  -- Game Over
+  if gameover then
+    return
+  end
   -- Fuel Drain
   if fuel > 0 and (love.keyboard.isDown("d") or love.keyboard.isDown("a") or love.keyboard.isDown("right") or love.keyboard.isDown("left")) then
     fuel = fuel - fuelDrain * dt
     fuel = math.max(0, fuel)
   end
-  -- Game Over
-  if gameover then
-    return
+  if fuel <= 0 then
+    gameover = true
   end
   if fuel > 0 then
     if love.keyboard.isDown("d") then
-    car.joint1:setMotorSpeed(30)
-    car.joint2:setMotorSpeed(30)
-  elseif love.keyboard.isDown("a") then
-    car.joint1:setMotorSpeed(-30)
-    car.joint2:setMotorSpeed(-30)
-  elseif love.keyboard.isDown("right") then
-    car.joint1:setMotorSpeed(30)
-    car.joint2:setMotorSpeed(30)
-  elseif love.keyboard.isDown("left") then
-    car.joint1:setMotorSpeed(-30)
-    car.joint2:setMotorSpeed(-30)
+      car.joint1:setMotorSpeed(30)
+      car.joint2:setMotorSpeed(30)
+    elseif love.keyboard.isDown("a") then
+      car.joint1:setMotorSpeed(-30)
+      car.joint2:setMotorSpeed(-30)
+    elseif love.keyboard.isDown("right") then
+      car.joint1:setMotorSpeed(30)
+      car.joint2:setMotorSpeed(30)
+    elseif love.keyboard.isDown("left") then
+      car.joint1:setMotorSpeed(-30)
+      car.joint2:setMotorSpeed(-30)
+    else
+      car.joint1:setMotorSpeed(0)
+      car.joint2:setMotorSpeed(0)
+    end
   else
     car.joint1:setMotorSpeed(0)
     car.joint2:setMotorSpeed(0)
-    end
   end
   world:update(dt)
+  -- Collect Fuel
+  for i, item in ipairs(fuelItems) do
+    if not item.collected then
+      local carX, carY = car.body:getPosition()
+      local distance = math.sqrt((carX - item.x)^2 + (carY - item.y)^2)
+      if distance < 60 then
+        item.collected = true
+        fuel = math.min(maxFuel, fuel + 50)
+      end
+    end
+  end
   -- Crash Flip Over
   local angle = car.body:getAngle()
   local normalAngle = math.atan2(math.sin(angle), math.cos(angle))
-  if math.abs(normalAngle) >= math.rad(170) then
+  if math.abs(normalAngle) >= (math.rad(160) or math.rad(170) or math.rad(150)) then
     gameover = true
   end
   -- Camera
   local carX = car.body:getX()
   cameraX = math.max(0, carX - 400)
+  distance = math.max(0, math.floor((carX - startX) / 10))
+  coins = math.floor(distance / 100)
   if car.body:getX() + 800 > lasTerrainX then
     generateTerrain()
   end
+  if car.body:getX() >  nextFuel - 800 and nextFuel < lasTerrainX then
+    spawnFuel()
+    nextFuel = nextFuel + fuelSpawndistance
+  end
 end
 
-function love.keypressed(key)
+function love.keypressed(key) ----------------------------------
   if key == "r" and gameover then
     love.event.quit("restart")
   end
