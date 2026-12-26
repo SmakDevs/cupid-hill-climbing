@@ -177,6 +177,17 @@ function love.load() -----------------------------------------
   car2 = love.graphics.newImage("sprites/car2.png")
   car3 = love.graphics.newImage("sprites/car3.png")
   fuelcan = love.graphics.newImage("sprites/fuel.png")
+  -- Music
+  local backmusicSuccess, backmusicSource = pcall(love.audio.newSource, "music/backgroundmusic.mp3", "stream")
+  if backmusicSuccess then
+    backmusic = backmusicSource
+    backmusic:setLooping(true)
+    backmusic:setVolume(0.5)
+    backmusic:play()
+  else
+    backmusic = nil
+    print("Background Music Error: " .. tostring(backmusicSource))
+  end
   -- Car
   car = {}
   car.body = love.physics.newBody(world, 400, 300, "dynamic")
