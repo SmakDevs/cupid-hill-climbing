@@ -19,18 +19,18 @@ local mapBackButton = {x = 300, y = 530, w = 200, h = 50}
 -- Multiple Cars
 local cars = {
   {type = "rectangle", price = 0, owned = true},
-  {type = "triangle", price = 100, owned = false},
-  {type = "square", price = 300, owned = false}
+  {type = "triangle", price = 10, owned = false},
+  {type = "square", price = 30, owned = false}
 }
 -- Multiple Maps
 local maps = {
   {name = "Green Hills", price = 0, owned = true,
    sky = {0.53, 0.81, 0.98}, grass = {0.25, 0.7, 0.2}, ground = {0.4, 0.25, 0.12}},
-  {name = "Desert", price = 0, owned = false,
+  {name = "Desert", price = 10, owned = false,
    sky = {0.95, 0.76, 0.45}, grass = {0.85, 0.55, 0.15}, ground = {0.55, 0.32, 0.16}},
-  {name = "Snow", price = 0, owned = false,
+  {name = "Snow", price = 30, owned = false,
    sky = {0.65, 0.82, 0.95}, grass = {0.85, 0.93, 1}, ground = {0.65, 0.7, 0.75}},
-  {name = "Volcano", price = 0, owned = false,
+  {name = "Volcano", price = 60, owned = false,
    sky = {0.25, 0.12, 0.12}, grass = {0.95, 0.25, 0.05}, ground = {0.2, 0.12, 0.12}}
 }
 local selectedMap = 1
