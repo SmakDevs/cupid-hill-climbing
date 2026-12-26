@@ -83,16 +83,66 @@ function rebuildTerrain() ----------------------------------------------
   terrainFixture = love.physics.newFixture(terrainBody, terrainShape)
 end
 
+function resetGame() ------------------------------------------
+  terrain = {
+    {0, 475},
+    {200, 475},
+    {300, 430},
+    {400, 450},
+    {500, 380},
+    {600, 420},
+    {700, 350},
+    {900, 400},
+    {1100, 450},
+    {1300, 380}
+  }
+  lasTerrainX = 1300
+  rebuildTerrain()
+  car.body:setPosition(400, 300)
+  car.body:setAngle(0)
+  car.body:setLinearVelocity(0, 0)
+  car.body:setAngularVelocity(0)
+  car.wheel1:setPosition(365, 330)
+  car.wheel1:setLinearVelocity(0, 0)
+  car.wheel1:setAngularVelocity(0)
+  car.wheel2:setPosition(435, 330)
+  car.wheel2:setLinearVelocity(0, 0)
+  car.wheel2:setAngularVelocity(0)
+  fuel = maxFuel
+  fuelItems = {}
+  nextFuel = 3500
+  distance = 0
+  coins = 0
+  cameraX = 0
+  gameover = false
+  rewardAdded = false
+end
+
 function drawSelectedCar() ------------------------------------
-  local car = cars[selectedCar]
-  love.graphics.setColor(0.9, 0.2, 0.2)
-  if car.type == "rectangle" then
-    love.graphics.rectangle("fill", 330, 210, 140, 60)
-  elseif car.type == "triangle" then
-    love.graphics.polygon("fill", 400, 190, 320, 270, 480, 270)
-  elseif car.type == "square" then
-    love.graphics.rectangle("fill", 350, 190, 100, 100)
+  local image = car1
+  if selectedCar == 2 then
+    image = car2
+  elseif selectedCar == 3 then
+    image = car3
   end
+  love.graphics.setColor(1, 1, 1)
+  local scale = math.min(180 / image:getWidth(), 120 / image:getHeight())
+  love.graphics.draw(image, 400, 240, 0, scale, scale, image:getWidth()/2, image:getHeight()/2)
+end
+
+function applySelectedCar() ------------------------------------------
+  local selected = cars[selectedCar]
+  car.fixture:destroy()
+  car.shape:release()
+  if selected.type == "rectangle" then
+    car.shape = love.physics.newRectangleShape(100, 30)
+  elseif selected.type == "triangle" then
+    car.shape = love.physics.newPolygonShape(-50, 15, 0, -30, 50, 15)
+  elseif selected.type == "square" then
+    car.shape = love.physics.newRectangleShape(70, 50)
+  end
+  car.fixture = love.physics.newFixture(car.body, car.shape, 1)
+  car.type = selected.type
 end
 
 function drawMenu() -------------------------------------------
@@ -105,7 +155,15 @@ function drawMenu() -------------------------------------------
   drawSelectedCar()
   love.graphics.printf("<", leftbutton.x, rightbutton.y, leftbutton.w, "center")
   love.graphics.printf(">", rightbutton.x, rightbutton.y, rightbutton.w, "center")
-  love.graphics.printf("PLAY", 0, 450, 800, "center")
+  local selected = cars[selectedCar]
+  love.graphics.setColor(0.2, 0.65, 0.25)
+  love.graphics.rectangle("fill", playButton.x, playButton.y, playButton.w, playButton.h)
+  love.graphics.setColor(1, 1, 1)
+  if selected.owned then
+    love.graphics.printf("PLAY", playButton.x, playButton.y + 18, playButton.w, "center")
+  else
+    love.graphics.printf("BUY: " .. selected.price, playButton.x, playButton.y + 18, playButton.w, "center")
+  end
 end
 
 function love.load() -----------------------------------------
@@ -113,6 +171,12 @@ function love.load() -----------------------------------------
   world = love.physics.newWorld(0, 9.81*64, true)
   -- Imports
   smalltext = love.graphics.newFont("PressStart2P-Regular.ttf", 24)
+  smalltext1 = love.graphics.newFont("PressStart2P-Regular.ttf", 14)
+  -- Assests
+  car1 = love.graphics.newImage("sprites/car1.png")
+  car2 = love.graphics.newImage("sprites/car2.png")
+  car3 = love.graphics.newImage("sprites/car3.png")
+  fuelcan = love.graphics.newImage("sprites/fuel.png")
   -- Car
   car = {}
   car.body = love.physics.newBody(world, 400, 300, "dynamic")
@@ -157,7 +221,7 @@ function love.draw() ----------------------------------------------
   love.graphics.push()
   love.graphics.translate(-cameraX, 0)
   -- Ground
-  love.graphics.setColor(0.3, 0.7, 0.3)
+  love.graphics.setColor(0.4, 0.25, 0.12)
   for i = 1, #terrain - 1 do
     love.graphics.polygon("fill",
       terrain[i][1], terrain[i][2],
@@ -166,7 +230,9 @@ function love.draw() ----------------------------------------------
       terrain[i][1], 600
     )
   end
-  love.graphics.setColor(0.45, 0.25, 0.12)
+  -- Grass Line
+  love.graphics.setColor(0.25, 0.7, 0.2)
+  love.graphics.setLineWidth(12)
   for i = 1, #terrain - 1 do
     love.graphics.line(
       terrain[i][1], terrain[i][2],
@@ -176,20 +242,26 @@ function love.draw() ----------------------------------------------
   -- Fuel
   for i, item in ipairs(fuelItems) do
     if not item.collected then
-      love.graphics.setColor(0.9, 0.05, 0.05)
-      love.graphics.rectangle("fill", item.x - 12, item.y - 15, 24, 30)
-      love.graphics.setColor(1, 0, 0)
-      love.graphics.rectangle("fill", item.x - 4, item.y - 8, 8, 16)
+      love.graphics.setColor(1, 1, 1)
+      local scale = 0.035
+      love.graphics.draw(fuelcan, item.x, item.y, 0, scale, scale, fuelcan:getWidth()/2, fuelcan:getHeight()/2)
     end
   end
   -- Car
   local x, y = car.body:getPosition()
   local angle = car.body:getAngle()
-  love.graphics.setColor(0.9, 0.2, 0.2)
+  local image = car1
+  if car.type == "triangle" then
+    image = car2
+  elseif car.type == "square" then
+    image = car3
+  end
+  love.graphics.setColor(1, 1, 1)
   love.graphics.push()
   love.graphics.translate(x, y)
   love.graphics.rotate(angle)
-  love.graphics.rectangle("fill", -50, -15, 100, 30)
+  local scale = math.min(130 / image:getWidth(), 65 / image:getHeight())
+  love.graphics.draw(image, 0, 0, 0, scale, scale, image:getWidth()/2, image:getHeight()/2)
   love.graphics.pop()
   -- Wheels
   local x1, y1 = car.wheel1:getPosition()
@@ -203,7 +275,7 @@ function love.draw() ----------------------------------------------
     love.graphics.rectangle("fill", cameraX, 0, 800, 600)
     love.graphics.setColor(1, 1, 1)
     love.graphics.printf("GAME OVER", cameraX, 250, 800, "center")
-    love.graphics.printf("Press R to retry", cameraX, 300, 800, "center")
+    love.graphics.printf("Press M to retry", cameraX, 300, 800, "center")
   end
   love.graphics.pop()
   -- Fuel Bar
@@ -214,14 +286,24 @@ function love.draw() ----------------------------------------------
   love.graphics.setColor(0, 0, 0)
   love.graphics.print("FUEL", 20, 48)
   -- Distance N Currency
+  love.graphics.setFont(smalltext1)
   love.graphics.setColor(0, 0, 0)
   love.graphics.print("DISTANCE: " .. distance .. " m", 20, 80)
   love.graphics.print("COINS: " .. coins .. " $", 20, 105)
 end
 
 function love.update(dt) -----------------------------------------------
+  -- Gameplay
+  if gameState ~= "game" then
+    return
+  end
   -- Game Over
   if gameover then
+    if not rewardAdded then
+      runcoins = coins
+      totalcoins = totalcoins + runcoins
+      rewardAdded = true
+    end
     return
   end
   -- Fuel Drain
@@ -268,7 +350,7 @@ function love.update(dt) -----------------------------------------------
   -- Crash Flip Over
   local angle = car.body:getAngle()
   local normalAngle = math.atan2(math.sin(angle), math.cos(angle))
-  if math.abs(normalAngle) >= (math.rad(160) or math.rad(170) or math.rad(150)) then
+  if math.abs(normalAngle) >= math.rad(120) then
     gameover = true
   end
   -- Camera
@@ -286,8 +368,14 @@ function love.update(dt) -----------------------------------------------
 end
 
 function love.keypressed(key) ----------------------------------
-  if key == "r" and gameover then
-    love.event.quit("restart")
+  if key == "m" and gameover then
+    if not rewardAdded then
+      runcoins = coins
+      totalcoins = totalcoins + runcoins
+      rewardAdded = true
+    end
+    resetGame()
+    gameState = "menu"
   end
 end
 
@@ -299,10 +387,21 @@ function love.mousepressed(x, y, button) ----------------------------
         selectedCar = #cars
       end
     end
-    if x > rightbutton.x and x <= rightbutton.x + rightbutton.w and y >= rightbutton.y and y <= rightbutton.y + rightbutton.h then
+    if x >= rightbutton.x and x <= rightbutton.x + rightbutton.w and y >= rightbutton.y and y <= rightbutton.y + rightbutton.h then
       selectedCar = selectedCar + 1
       if selectedCar > #cars then
         selectedCar = 1
+      end
+    end
+    if x >= playButton.x and x <= playButton.x + playButton.w and y >= playButton.y and y <= playButton.y + playButton.h then
+      local selected = cars[selectedCar]
+      if selected.owned then
+        applySelectedCar()
+        resetGame()
+        gameState = "game"
+      elseif totalcoins >= selected.price then
+        totalcoins = totalcoins - selected.price
+        selected.owned = true
       end
     end
   end

@@ -1,6 +1,19 @@
-# Hill Climbing
+# Rush Climbing
 
-[![Hill Climbing](https://cupid.hackclub.com/api/games/ytb7cr0288/thumbnail.png?v=494d2f45410d)](https://cupid.hackclub.com/play/ytb7cr0288)
+[![Rush Climbing](https://cupid.hackclub.com/api/games/ytb7cr0288/thumbnail.png?v=6f9691fc7354)](https://cupid.hackclub.com/play/ytb7cr0288)
+
+Rush Climbing is a 2D Fun Endless Game
+Where you drive endlessly through hills
+
+Current Game Currency System
+- 100m = 1$ Coins
+- Coin you collect in-game are saved to Menu
+Current Vehicles
+- Default Car
+- Motorcycle
+- Fancy Car
+
+New Updates will be added soon with new exciting stuff
 
 **[Play it on Cupid](https://cupid.hackclub.com/play/ytb7cr0288)**
 
