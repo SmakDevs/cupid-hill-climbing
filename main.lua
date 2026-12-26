@@ -12,12 +12,28 @@ local warningalpha = 0
 local leftbutton = {x = 180, y = 250, w = 50, h = 50}
 local rightbutton = {x = 570, y = 250, w = 50, h = 50}
 local playButton = {x = 300, y = 430, w = 200, h = 60}
+local mapleftbutton = {x = 180, y = 250, w = 50, h = 50}
+local maprightbutton = {x = 570, y =250, w= 50, h = 50}
+local mapPlayButton = {x = 300, y = 450, w = 200, h = 60}
+local mapBackButton = {x = 300, y = 530, w = 200, h = 50}
 -- Multiple Cars
 local cars = {
   {type = "rectangle", price = 0, owned = true},
   {type = "triangle", price = 100, owned = false},
   {type = "square", price = 300, owned = false}
 }
+-- Multiple Maps
+local maps = {
+  {name = "Green Hills", price = 0, owned = true,
+   sky = {0.53, 0.81, 0.98}, grass = {0.25, 0.7, 0.2}, ground = {0.4, 0.25, 0.12}},
+  {name = "Desert", price = 0, owned = false,
+   sky = {0.95, 0.76, 0.45}, grass = {0.85, 0.55, 0.15}, ground = {0.55, 0.32, 0.16}},
+  {name = "Snow", price = 0, owned = false,
+   sky = {0.65, 0.82, 0.95}, grass = {0.85, 0.93, 1}, ground = {0.65, 0.7, 0.75}},
+  {name = "Volcano", price = 0, owned = false,
+   sky = {0.25, 0.12, 0.12}, grass = {0.95, 0.25, 0.05}, ground = {0.2, 0.12, 0.12}}
+}
+local selectedMap = 1
 -- Distance and Currency
 local distance = 0
 local coins = 0
@@ -189,6 +205,44 @@ function drawMenu() -------------------------------------------
   end
 end
 
+function drawMapMenu()
+  love.graphics.setFont(smalltext)
+  love.graphics.setColor(0.12, 0.12, 0.14)
+  love.graphics.rectangle("fill", 0, 0, 800, 600)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.printf("Coins: " .. totalcoins, 0, 30, 800,"center")
+  love.graphics.printf("Select Map", 0, 100, 800, "center")
+  love.graphics.printf("<", mapleftbutton.x, mapleftbutton.y, mapleftbutton.w, "center")
+  love.graphics.printf(">", maprightbutton.x, maprightbutton.y, maprightbutton.w, "center")
+  local selected = maps[selectedMap]
+  local image = selected.image
+  local scale = math.min(400 / image:getWidth(), 220 / image:getHeight())
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.draw(
+    image,
+    400, 270,
+    0,
+    scale, scale,
+    image:getWidth()/2,
+    image:getHeight()/2
+  )
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.printf(selected.name, 0, 385, 800, "center")
+  love.graphics.setColor(0.2, 0.65, 0.25)
+  love.graphics.rectangle("fill", mapPlayButton.x, mapPlayButton.y, mapPlayButton.w, mapPlayButton.h)
+  love.graphics.setColor(1, 1, 1)
+  if selected.owned then
+    love.graphics.printf("PLAY", mapPlayButton.x, mapPlayButton.y + 18, mapPlayButton.w, "center")
+  else
+    love.graphics.printf("BUY: " .. selected.price, mapPlayButton.x, mapPlayButton.y + 18, mapPlayButton.w, "center")
+  end
+  love.graphics.setColor(0.5, 0.2, 0.2)
+  love.graphics.rectangle("fill", mapBackButton.x, mapBackButton.y, mapBackButton.w, mapBackButton.h)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.setFont(smalltext)
+  love.graphics.printf("BACK", mapBackButton.x, mapBackButton.y + 17, mapBackButton.w, "center")
+end
+
 function love.load() -----------------------------------------
   love.physics.setMeter(64)
   world = love.physics.newWorld(0, 9.81*64, true)
@@ -201,6 +255,15 @@ function love.load() -----------------------------------------
   car3 = love.graphics.newImage("sprites/car3.png")
   fuelcan = love.graphics.newImage("sprites/fuel.png")
   fuelwarning = love.graphics.newImage("sprites/lowfuel.png")
+  GreenHills = love.graphics.newImage("maps/default map1.png")
+  Desert = love.graphics.newImage("maps/desert map2.png")
+  Snow = love.graphics.newImage("maps/snow map3.png")
+  Volcano = love.graphics.newImage("maps/volcano map4.png")
+  -- Map Load
+  maps[1].image = GreenHills
+  maps[2].image = Desert
+  maps[3].image = Snow
+  maps[4].image = Volcano
   -- Music
   local backmusicSuccess, backmusicSource = pcall(love.audio.newSource, "music/backgroundmusic.mp3", "stream")
   if backmusicSuccess then
@@ -260,13 +323,19 @@ function love.draw() ----------------------------------------------
     drawMenu()
     return
   end
+  -- Map Menu
+  if gameState == "mapselect" then
+    drawMapMenu()
+    return
+  end
   -- Camera and Sky
-  love.graphics.setColor(0.53, 0.81, 0.98)
+  local selected = maps[selectedMap]
+  love.graphics.setColor(selected.sky)
   love.graphics.rectangle("fill", 0, 0, 800, 600)
   love.graphics.push()
   love.graphics.translate(-cameraX, 0)
   -- Ground
-  love.graphics.setColor(0.4, 0.25, 0.12)
+  love.graphics.setColor(selected.ground)
   for i = 1, #terrain - 1 do
     love.graphics.polygon("fill",
       terrain[i][1], terrain[i][2],
@@ -276,7 +345,7 @@ function love.draw() ----------------------------------------------
     )
   end
   -- Grass Line
-  love.graphics.setColor(0.25, 0.7, 0.2)
+  love.graphics.setColor(selected.grass)
   love.graphics.setLineWidth(12)
   for i = 1, #terrain - 1 do
     love.graphics.line(
@@ -469,6 +538,31 @@ function love.mousepressed(x, y, button) ----------------------------
     if x >= playButton.x and x <= playButton.x + playButton.w and y >= playButton.y and y <= playButton.y + playButton.h then
       local selected = cars[selectedCar]
       if selected.owned then
+        gameState = "mapselect"
+      elseif totalcoins >= selected.price then
+        totalcoins = totalcoins - selected.price
+        selected.owned = true
+      end
+    end
+
+  elseif button == 1 and gameState == "mapselect" then
+    if x >= mapleftbutton.x and x <= mapleftbutton.x + mapleftbutton.w and y >= mapleftbutton.y and y <= mapleftbutton.y + mapleftbutton.h then
+      selectedMap = selectedMap - 1
+      if selectedMap < 1 then
+        selectedMap = #maps
+      end
+    end
+
+    if x >= maprightbutton.x and x <= maprightbutton.x + maprightbutton.w and y >= maprightbutton.y and y <= maprightbutton.y + maprightbutton.h then
+      selectedMap = selectedMap + 1
+      if selectedMap > #maps then
+        selectedMap = 1
+      end
+    end
+
+    if x >= mapPlayButton.x and x <= mapPlayButton.x + mapPlayButton.w and y >= mapPlayButton.y and y <= mapPlayButton.y + mapPlayButton.h then
+      local selected = maps[selectedMap]
+      if selected.owned then
         applySelectedCar()
         resetGame()
         gameState = "game"
@@ -476,6 +570,10 @@ function love.mousepressed(x, y, button) ----------------------------
         totalcoins = totalcoins - selected.price
         selected.owned = true
       end
+    end
+
+    if x >= mapBackButton.x and x <= mapBackButton.x + mapBackButton.w and y >= mapBackButton.y and y <= mapBackButton.y + mapBackButton.h then
+      gameState = "menu"
     end
   end
 end
