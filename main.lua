@@ -320,7 +320,7 @@ function love.draw() ----------------------------------------------
     love.graphics.rectangle("fill", cameraX, 0, 800, 600)
     love.graphics.setColor(1, 1, 1)
     love.graphics.printf("GAME OVER", cameraX, 250, 800, "center")
-    love.graphics.printf("Press M to retry", cameraX, 300, 800, "center")
+    love.graphics.printf("Press M to Return to Menu", cameraX, 300, 800, "center")
   end
   love.graphics.pop()
   -- Fuel Bar
