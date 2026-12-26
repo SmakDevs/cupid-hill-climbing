@@ -4,6 +4,10 @@ local selectedCar = 1
 local totalcoins = 0
 local runcoins = 0
 local rewardAdded = false
+-- Low Fuel
+local lowfuel = false
+local fuelwarningtimer = 0
+local warningalpha = 0
 -- Menu functionality
 local leftbutton = {x = 180, y = 250, w = 50, h = 50}
 local rightbutton = {x = 570, y = 250, w = 50, h = 50}
@@ -30,6 +34,8 @@ local gameover = false
 local crashAngle = math.pi
 -- Camera
 local cameraX = 0
+-- Music
+local currentMusic = nil
 -- Up and Down Hills
 local terrain = {
   {0, 475},
@@ -41,9 +47,9 @@ local terrain = {
   {700, 350},
   {900, 400},
   {1100, 450},
-  {1300, 380}
+  {1700, 380}
 }
-local lasTerrainX = 1300
+local lasTerrainX = 1700
 local terrainSpacing = 200
 local terrainHeight = 450
 
@@ -116,6 +122,23 @@ function resetGame() ------------------------------------------
   cameraX = 0
   gameover = false
   rewardAdded = false
+  lowfuel = false
+  fuelwarningtimer = 0
+  warningalpha = 0
+  warning:stop()
+end
+
+function updateMusic() ------------------------------------------
+  if currentMusic and not currentMusic:isPlaying() then
+    if currentMusic == backmusic then
+      currentMusic = backmusic2
+    elseif currentMusic == backmusic2 then
+      currentMusic = backmusic1
+    else
+      currentMusic = backmusic2
+    end
+    currentMusic:play()
+  end
 end
 
 function drawSelectedCar() ------------------------------------
@@ -177,17 +200,28 @@ function love.load() -----------------------------------------
   car2 = love.graphics.newImage("sprites/car2.png")
   car3 = love.graphics.newImage("sprites/car3.png")
   fuelcan = love.graphics.newImage("sprites/fuel.png")
+  fuelwarning = love.graphics.newImage("sprites/lowfuel.png")
   -- Music
   local backmusicSuccess, backmusicSource = pcall(love.audio.newSource, "music/backgroundmusic.mp3", "stream")
   if backmusicSuccess then
     backmusic = backmusicSource
-    backmusic:setLooping(true)
+    backmusic:setLooping(false)
     backmusic:setVolume(0.6)
     backmusic:play()
+    currentMusic = backmusic
   else
     backmusic = nil
     print("Background Music Error: " .. tostring(backmusicSource))
   end
+  backmusic1 = love.audio.newSource("music/backgroundmusic.mp3", "stream")
+  backmusic2 = love.audio.newSource("music/background1.mp3", "stream")
+  backmusic1:setVolume(0.6)
+  backmusic2:setVolume(0.6)
+  backmusic1:setLooping(false)
+  backmusic2:setLooping(false)
+  warning = love.audio.newSource("music/warning.mp3", "static")
+  warning:setVolume(0.3)
+  warning:setLooping(true)
   -- Car
   car = {}
   car.body = love.physics.newBody(world, 400, 300, "dynamic")
@@ -301,15 +335,27 @@ function love.draw() ----------------------------------------------
   love.graphics.setColor(0, 0, 0)
   love.graphics.print("DISTANCE: " .. distance .. " m", 20, 80)
   love.graphics.print("COINS: " .. coins .. " $", 20, 105)
+  -- Low Fuel
+  if lowfuel then
+    love.graphics.setColor(1, 0, 0, warningalpha * 0.3)
+    love.graphics.rectangle("fill", 0, 0, 800, 600)
+    love.graphics.setColor(1, 1, 1, warningalpha)
+    love.graphics.draw(fuelwarning, 400, 330, 0, 0.2, 0.2, fuelwarning:getWidth()/2, fuelwarning:getHeight()/2)
+  end
 end
 
 function love.update(dt) -----------------------------------------------
+  -- Background Music
+  updateMusic()
   -- Gameplay
   if gameState ~= "game" then
     return
   end
   -- Game Over
   if gameover then
+    if warning:isPlaying() then
+      warning:stop()
+    end
     if not rewardAdded then
       runcoins = coins
       totalcoins = totalcoins + runcoins
@@ -358,6 +404,22 @@ function love.update(dt) -----------------------------------------------
       end
     end
   end
+  -- Low Fuel
+  if fuel <= maxFuel * 0.25 and fuel > 0 then
+    lowfuel = true
+    fuelwarningtimer = fuelwarningtimer + dt
+    warningalpha = (math.sin(fuelwarningtimer * 5) + 1) / 2
+    if not warning:isPlaying() then
+      warning:play()
+    end
+  else
+    lowfuel = false
+    fuelwarningtimer = 0
+    warningalpha = 0
+    if warning:isPlaying() then
+      warning:stop()
+    end
+  end
   -- Crash Flip Over
   local angle = car.body:getAngle()
   local normalAngle = math.atan2(math.sin(angle), math.cos(angle))
@@ -372,7 +434,7 @@ function love.update(dt) -----------------------------------------------
   if car.body:getX() + 800 > lasTerrainX then
     generateTerrain()
   end
-  if car.body:getX() >  nextFuel - 800 and nextFuel < lasTerrainX then
+  if car.body:getX() > nextFuel - 800 and nextFuel < lasTerrainX then
     spawnFuel()
     nextFuel = nextFuel + fuelSpawndistance
   end
