@@ -1,6 +1,6 @@
 # Rush Climbing
 
-[![Rush Climbing](https://cupid.hackclub.com/api/games/ytb7cr0288/thumbnail.png?v=4bc6632cbfe5)](https://cupid.hackclub.com/play/ytb7cr0288)
+[![Rush Climbing](https://cupid.hackclub.com/api/games/ytb7cr0288/thumbnail.png?v=30e43209d891)](https://cupid.hackclub.com/play/ytb7cr0288)
 
 Rush Climbing is a 2D Fun Endless Game
 Where you drive endlessly through hills

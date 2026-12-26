@@ -182,7 +182,7 @@ function love.load() -----------------------------------------
   if backmusicSuccess then
     backmusic = backmusicSource
     backmusic:setLooping(true)
-    backmusic:setVolume(0.5)
+    backmusic:setVolume(0.6)
     backmusic:play()
   else
     backmusic = nil
