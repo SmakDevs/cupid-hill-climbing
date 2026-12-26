@@ -1,3 +1,19 @@
+-- Menu (Adding here coz new lua files don't work properly)
+local gameState = "menu"
+local selectedCar = 1
+local totalcoins = 0
+local runcoins = 0
+local rewardAdded = false
+-- Menu functionality
+local leftbutton = {x = 180, y = 250, w = 50, h = 50}
+local rightbutton = {x = 570, y = 250, w = 50, h = 50}
+local playButton = {x = 300, y = 430, w = 200, h = 60}
+-- Multiple Cars
+local cars = {
+  {type = "rectangle", price = 0, owned = true},
+  {type = "triangle", price = 100, owned = false},
+  {type = "square", price = 300, owned = false}
+}
 -- Distance and Currency
 local distance = 0
 local coins = 0
@@ -67,10 +83,36 @@ function rebuildTerrain() ----------------------------------------------
   terrainFixture = love.physics.newFixture(terrainBody, terrainShape)
 end
 
+function drawSelectedCar() ------------------------------------
+  local car = cars[selectedCar]
+  love.graphics.setColor(0.9, 0.2, 0.2)
+  if car.type == "rectangle" then
+    love.graphics.rectangle("fill", 330, 210, 140, 60)
+  elseif car.type == "triangle" then
+    love.graphics.polygon("fill", 400, 190, 320, 270, 480, 270)
+  elseif car.type == "square" then
+    love.graphics.rectangle("fill", 350, 190, 100, 100)
+  end
+end
+
+function drawMenu() -------------------------------------------
+  love.graphics.setFont(smalltext)
+  love.graphics.setColor(0.12, 0.12, 0.14)
+  love.graphics.rectangle("fill", 0, 0, 800, 600)
+  love.graphics.setColor(1, 1, 1)
+  love.graphics.printf("Coins: " .. totalcoins, 0, 30, 800, "center")
+  love.graphics.printf("Car Select", 0, 100, 800, "center")
+  drawSelectedCar()
+  love.graphics.printf("<", leftbutton.x, rightbutton.y, leftbutton.w, "center")
+  love.graphics.printf(">", rightbutton.x, rightbutton.y, rightbutton.w, "center")
+  love.graphics.printf("PLAY", 0, 450, 800, "center")
+end
+
 function love.load() -----------------------------------------
   love.physics.setMeter(64)
   world = love.physics.newWorld(0, 9.81*64, true)
-
+  -- Imports
+  smalltext = love.graphics.newFont("PressStart2P-Regular.ttf", 24)
   -- Car
   car = {}
   car.body = love.physics.newBody(world, 400, 300, "dynamic")
@@ -104,6 +146,11 @@ function love.load() -----------------------------------------
 end
 
 function love.draw() ----------------------------------------------
+  -- Menu
+  if gameState == "menu" then
+    drawMenu()
+    return
+  end
   -- Camera and Sky
   love.graphics.setColor(0.53, 0.81, 0.98)
   love.graphics.rectangle("fill", 0, 0, 800, 600)
@@ -241,5 +288,22 @@ end
 function love.keypressed(key) ----------------------------------
   if key == "r" and gameover then
     love.event.quit("restart")
+  end
+end
+
+function love.mousepressed(x, y, button) ----------------------------
+  if button == 1 and gameState == "menu" then
+    if x >= leftbutton.x and x <= leftbutton.x + leftbutton.w and y >= leftbutton.y and y <= leftbutton.y + leftbutton.h then
+      selectedCar = selectedCar - 1
+      if selectedCar < 1 then
+        selectedCar = #cars
+      end
+    end
+    if x > rightbutton.x and x <= rightbutton.x + rightbutton.w and y >= rightbutton.y and y <= rightbutton.y + rightbutton.h then
+      selectedCar = selectedCar + 1
+      if selectedCar > #cars then
+        selectedCar = 1
+      end
+    end
   end
 end
